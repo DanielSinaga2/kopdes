@@ -1,0 +1,1028 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DesaVerse 3D | Kopdes & SPPG</title>
+  <style>
+    /* Architectural workstation: restrained UI, no overlays over the model. */
+    :root {
+      color-scheme: light;
+      --panel: #f8f9f9;
+      --line: #d8dcdf;
+      --text: #20292f;
+      --muted: #626e76;
+      --accent: #9b3337;
+      --left: 218px;
+      --right: 286px;
+      --head: 48px;
+      --foot: 44px;
+      font: 13px/1.45 'Segoe UI', Arial, sans-serif
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      background: #edf0f0;
+      color: var(--text);
+      overflow: hidden
+    }
+
+    button,
+    select {
+      font: inherit;
+      color: inherit;
+      border: 1px solid #cfd5d8;
+      background: white;
+      border-radius: 3px;
+      cursor: pointer
+    }
+
+    button:hover {
+      background: #edf0f0
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid #9b3337;
+      outline-offset: 1px
+    }
+
+    #app {
+      position: absolute;
+      inset: 0
+    }
+
+    #world,
+    #labels {
+      position: absolute;
+      left: var(--left);
+      top: var(--head);
+      width: calc(100% - var(--left) - var(--right));
+      height: calc(100% - var(--head) - var(--foot));
+      display: block
+    }
+
+    #world {
+      touch-action: none;
+      outline: none
+    }
+
+    #labels {
+      pointer-events: none;
+      overflow: hidden
+    }
+
+    .tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: #fffef8f0;
+      color: #253139;
+      padding: 4px 7px;
+      border: 1px solid #9da7a8;
+      border-radius: 2px;
+      white-space: nowrap;
+      font-size: 10px;
+      font-weight: 600
+    }
+
+    .tag.room {
+      font-size: 9px;
+      padding: 2px 4px;
+      font-weight: 500
+    }
+
+    .tag:after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 100%;
+      height: 6px;
+      border-left: 1px solid #64737a
+    }
+
+    header {
+      height: var(--head);
+      position: absolute;
+      inset: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 15px;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      gap: 16px
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px
+    }
+
+    .brand strong {
+      font-size: 18px;
+      letter-spacing: -.5px
+    }
+
+    .accent {
+      color: var(--accent)
+    }
+
+    .brand-sep {
+      height: 20px;
+      width: 1px;
+      background: var(--line)
+    }
+
+    .brand small,
+    .status {
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .status i,
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4b8868;
+      display: inline-block
+    }
+
+    header button {
+      padding: 5px 10px
+    }
+
+    .left,
+    .right {
+      position: absolute;
+      top: var(--head);
+      bottom: var(--foot);
+      background: var(--panel);
+      overflow: auto;
+      padding: 13px 12px;
+      scrollbar-width: thin
+    }
+
+    .left {
+      left: 0;
+      width: var(--left);
+      border-right: 1px solid var(--line)
+    }
+
+    .right {
+      right: 0;
+      width: var(--right);
+      border-left: 1px solid var(--line)
+    }
+
+    .pane-title,
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+      color: #3b474f
+    }
+
+    .section {
+      font-size: 11px;
+      font-weight: 650;
+      color: #56646d;
+      margin: 16px 0 7px
+    }
+
+    .right .section {
+      border-top: 1px solid var(--line);
+      padding-top: 12px
+    }
+
+    .location {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      padding: 8px 7px;
+      gap: 8px;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      margin: 2px 0
+    }
+
+    .location b {
+      font-size: 17px;
+      width: 20px;
+      text-align: center;
+      color: #6a777e
+    }
+
+    .location strong {
+      font-weight: 600;
+      font-size: 12px
+    }
+
+    .location small {
+      display: block;
+      font-size: 10px;
+      color: var(--muted)
+    }
+
+    .active {
+      background: #e9e2e1 !important;
+      border-color: #d7b6b4 !important;
+      color: #832a2f !important
+    }
+
+    .seg {
+      display: flex;
+      gap: 3px
+    }
+
+    .seg button {
+      flex: 1;
+      padding: 6px 2px;
+      font-size: 11px
+    }
+
+    .toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      margin: 10px 0
+    }
+
+    .toggle input {
+      accent-color: #9b3337;
+      width: 14px;
+      height: 14px
+    }
+
+    .renderer-switch {
+      width: 100%;
+      padding: 7px;
+      margin-top: 9px;
+      text-align: left;
+      font-size: 11px
+    }
+
+    .footnote,
+    .subtle {
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 10px
+    }
+
+    h2 {
+      font-size: 17px;
+      line-height: 1.25;
+      margin: 12px 0 6px;
+      font-weight: 650
+    }
+
+    p {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 7px 0 12px
+    }
+
+    .metric {
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      gap: 12px;
+      padding: 10px 0
+    }
+
+    .metric div {
+      flex: 1
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -.3px
+    }
+
+    .metric small {
+      font-size: 10px;
+      color: var(--muted)
+    }
+
+    .room-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      padding: 7px 5px;
+      text-align: left;
+      border: 0;
+      border-bottom: 1px solid #e4e7e8;
+      background: transparent;
+      border-radius: 0;
+      font-size: 11px
+    }
+
+    .room-btn i {
+      width: 8px;
+      height: 8px;
+      border: 1px solid #a7adab;
+      flex: none
+    }
+
+    .room-btn span {
+      flex: 1
+    }
+
+    .room-btn small {
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      white-space: nowrap
+    }
+
+    .primary {
+      width: 100%;
+      padding: 8px 10px;
+      background: #9b3337;
+      border-color: #9b3337;
+      color: white;
+      font-weight: 600
+    }
+
+    .primary:hover {
+      background: #7f292d
+    }
+
+    .tour-nav {
+      display: flex;
+      gap: 5px;
+      margin-top: 8px
+    }
+
+    .tour-nav[hidden] {
+      display: none
+    }
+
+    .tour-nav button {
+      flex: 1;
+      font-size: 10px;
+      padding: 5px
+    }
+
+    .view-title,
+    .viewbadge {
+      position: absolute;
+      top: calc(var(--head) + 9px);
+      color: #26363d;
+      background: #f7f8f5e8;
+      border: 1px solid #a4b0b1;
+      padding: 5px 8px;
+      font-size: 10px;
+      pointer-events: none
+    }
+
+    .view-title {
+      left: calc(var(--left) + 10px);
+      font-weight: 600
+    }
+
+    .viewbadge {
+      right: calc(var(--right) + 10px);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap
+    }
+
+    .sep {
+      color: #9da6aa
+    }
+
+    .bottom {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: var(--foot);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: #fff;
+      border-top: 1px solid var(--line);
+      padding: 5px
+    }
+
+    .bottom button {
+      padding: 5px 9px;
+      white-space: nowrap
+    }
+
+    .bottom label {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap
+    }
+
+    .bottom select {
+      padding: 4px
+    }
+
+    .divider {
+      height: 23px;
+      width: 1px;
+      background: var(--line)
+    }
+
+    #hint {
+      position: absolute;
+      bottom: calc(var(--foot) + 6px);
+      left: var(--left);
+      right: var(--right);
+      text-align: center;
+      color: #33444b;
+      font-size: 10px;
+      pointer-events: none
+    }
+
+    #toast {
+      position: absolute;
+      bottom: calc(var(--foot) + 28px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #fff;
+      color: #29353a;
+      border: 1px solid var(--line);
+      padding: 8px 12px;
+      opacity: 0;
+      transition: opacity .2s;
+      pointer-events: none
+    }
+
+    #toast.on {
+      opacity: 1
+    }
+
+    dialog {
+      background: white;
+      color: var(--text);
+      border: 1px solid #9ca9af;
+      border-radius: 4px;
+      width: min(480px, 90vw);
+      padding: 20px
+    }
+
+    dialog::backdrop {
+      background: #1c262c88
+    }
+
+    #error {
+      position: absolute;
+      top: 30%;
+      left: calc(var(--left) + 15px);
+      right: calc(var(--right) + 15px);
+      background: #fff;
+      padding: 20px;
+      border: 1px solid #a13e41;
+      z-index: 10
+    }
+
+    #error button {
+      padding: 8px
+    }
+
+    #mobileMove {
+      display: none;
+      position: absolute;
+      bottom: 90px;
+      left: calc(var(--left) + 12px);
+      text-align: center
+    }
+
+    #mobileMove button {
+      width: 39px;
+      height: 35px;
+      margin: 1px;
+      touch-action: none
+    }
+
+    @media(max-width:1050px) {
+      :root {
+        --left: 178px;
+        --right: 235px
+      }
+
+      .view-title {
+        display: none
+      }
+
+      .left,
+      .right {
+        padding: 10px
+      }
+
+      .location small {
+        display: none
+      }
+    }
+
+    @media(max-width:720px) {
+      :root {
+        --left: 0px;
+        --right: 0px;
+        --head: 45px;
+        --foot: 44px
+      }
+
+      .left,
+      .right {
+        top: var(--head);
+        bottom: auto;
+        max-height: 32vh;
+        width: 43vw;
+        z-index: 2;
+        border-bottom: 1px solid var(--line);
+        background: #f8f9f9f5
+      }
+
+      .left {
+        left: 0
+      }
+
+      .right {
+        right: 0
+      }
+
+      .viewbadge {
+        top: calc(var(--head) + 33vh);
+        right: 8px
+      }
+
+      .status,
+      .brand small,
+      .brand-sep,
+      .bottom button span,
+      .bottom label {
+        display: none
+      }
+
+      .bottom {
+        gap: 3px
+      }
+
+      .bottom button {
+        padding: 5px 8px
+      }
+
+      .walking #mobileMove {
+        display: block
+      }
+
+      .right .metric {
+        display: none
+      }
+
+      #hint {
+        font-size: 9px
+      }
+
+      .room-btn {
+        font-size: 10px
+      }
+    }
+
+    /* Keep the tour reachable even when the SPPG room schedule is long. */
+    #rooms {
+      max-height: 42vh;
+      overflow: auto;
+      scrollbar-width: thin
+    }
+
+    .view-title {
+      max-width: 42%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap
+    }
+
+    #hint {
+      background: #f7f8f5c9;
+      padding: 3px 6px;
+      margin: auto;
+      width: max-content;
+      max-width: calc(100% - var(--left) - var(--right))
+    }
+
+    @media(max-height:760px) {
+      #rooms {
+        max-height: 31vh
+      }
+    }
+
+    .logistics-status {
+      display: flex;
+      gap: 7px;
+      align-items: flex-start;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 11px
+    }
+
+    .logistics-status i {
+      width: 8px;
+      height: 8px;
+      flex: none;
+      margin-top: 4px;
+      border-radius: 2px
+    }
+
+    .supply-dot {
+      background: #a93e40
+    }
+
+    .meal-dot {
+      background: #4d8e82
+    }
+
+    .logistics-status strong,
+    .logistics-status small {
+      display: block
+    }
+
+    .logistics-status small {
+      color: var(--muted);
+      font-size: 10px;
+      margin-top: 2px
+    }
+  </style>
+</head>
+
+<body>
+  <main id="app"><canvas id="world" aria-label="Lingkungan arsitektur 3D"></canvas>
+    <div id="labels"></div>
+    <div class="view-title">Model 3D / Kawasan</div>
+    <header>
+      <div class="brand"><strong>DesaVerse<span class="accent"> 3D</span></strong><span
+          class="brand-sep"></span><small>Model kawasan</small></div>
+      <div class="status"><i></i> Waktu simulasi <span>•</span> <span id="clock">09:00 WIB</span></div><button id="help"
+        title="Panduan">? <span>Panduan</span></button>
+    </header>
+    <aside class="left panel">
+      <div class="pane-title">Project explorer</div>
+      <div class="section">Lokasi</div><button class="location active"
+        data-site="all"><b>◈</b><span><strong>Masterplan</strong><small>Seluruh kawasan</small></span></button><button
+        class="location" data-site="kop"><b>▤</b><span><strong>Kopdes Merah Putih</strong><small>Gerai &
+            pergudangan</small></span></button><button class="location" data-site="sppg"><b>▥</b><span><strong>Dapur
+            SPPG</strong><small>Produksi & distribusi</small></span></button><button class="location"
+        data-site="school"><b>▧</b><span><strong>Sekolah</strong><small>Titik penerima MBG</small></span></button>
+      <div class="section">Tampilan</div>
+      <div class="seg"><button id="orbit" class="active">Orbit</button><button id="walk">Jelajah</button><button
+          id="top">Denah</button></div><label class="toggle"><input id="roof" type="checkbox"><span>Potongan
+          atap</span></label><label class="toggle"><input id="showLabels" type="checkbox" checked><span>Label
+          lokasi</span></label><label class="toggle"><input id="flow" type="checkbox"><span>Alur
+          distribusi</span></label><label class="toggle"><input id="night" type="checkbox"><span>Mode
+          malam</span></label><button id="renderer" class="renderer-switch">Renderer: Canvas</button>
+      <div class="section">Aktivitas logistik</div>
+      <div class="logistics-status"><i class="supply-dot"></i><span><strong>Truk bahan pangan</strong><small
+            id="supplyStatus">Muat bahan di Kopdes</small></span></div>
+      <div class="logistics-status"><i class="meal-dot"></i><span><strong>Truk makanan</strong><small
+            id="mealStatus">Muat makanan — pintu distribusi</small></span></div>
+      <div class="footnote">Satuan model: meter · revisi 2.1</div>
+    </aside>
+    <aside class="right panel">
+      <div class="eyebrow">Properties</div>
+      <div id="info"></div>
+      <div class="section">Daftar ruang</div>
+      <div id="rooms"></div>
+      <div class="section">Tur edukasi</div><button id="tour" class="primary">▶ Mulai tur pangan</button>
+      <div id="tourState" class="subtle">Ikuti alur Kopdes → SPPG → sekolah.</div>
+      <div class="tour-nav" hidden><button id="prev">← Sebelumnya</button><button id="next">Berikutnya →</button></div>
+    </aside>
+    <div class="viewbadge"><span class="dot"></span> <span id="viewName">PERSPEKTIF / ORBIT</span><span
+        class="sep">|</span> <span id="fps">-- FPS</span></div>
+    <div class="bottom panel"><button id="reset" title="Reset kamera">⟲ <span>Reset</span></button><button id="zoomIn"
+        title="Perbesar">＋</button><button id="zoomOut" title="Perkecil">−</button>
+      <div class="divider"></div><button id="pause">Ⅱ <span>Jeda</span></button><label>Kecepatan <select id="speed">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select></label>
+      <div class="divider"></div><button id="shot">▣ <span>Screenshot</span></button><button id="full">⛶</button>
+    </div>
+    <div id="hint">Drag untuk rotasi • scroll untuk zoom • klik ruang untuk inspeksi</div>
+    <div id="toast" role="status"></div>
+    <div id="mobileMove"><button data-key="w">▲</button>
+      <div><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div>
+    </div>
+    <dialog id="guide">
+      <h2>Panduan eksplorasi</h2>
+      <p>Orbit: drag kiri untuk rotasi, drag kanan untuk geser, scroll untuk zoom. Denah: drag untuk geser.</p>
+      <p>Jelajah: klik dan drag untuk menoleh, WASD atau tombol panah untuk bergerak, Shift untuk berlari. Pilih ruang
+        di inspector untuk berpindah langsung.</p>
+      <p>Aktifkan potongan atap agar tata ruang terlihat. Alur distribusi memperlihatkan hubungan konseptual dari
+        koperasi hingga sekolah.</p>
+      <p>SPPG mengikuti denah DED BGN 2025; Kopdes mengikuti paparan Agrinas. Model disederhanakan untuk edukasi, bukan
+        dokumen konstruksi.</p><button id="closeGuide" class="primary">Kembali ke eksplorasi</button>
+    </dialog>
+    <div id="error" hidden></div>
+  </main>
+  <script type="module">const V = { add: (a, b) => a.map((v, i) => v + b[i]), sub: (a, b) => a.map((v, i) => v - b[i]), mul: (a, s) => a.map(v => v * s), dot: (a, b) => a.reduce((s, v, i) => s + v * b[i], 0), cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm: a => { let d = Math.hypot(...a) || 1; return a.map(x => x / d) } };
+    const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+    function color(c) { if (Array.isArray(c)) return c; const n = parseInt(c.replace('#', ''), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255] }
+    class Mesh { constructor() { this.data = [] } tri(a, b, c, col) { const n = V.norm(V.cross(V.sub(b, a), V.sub(c, a))); for (const p of [a, b, c]) this.data.push(...p, ...n, ...color(col)); } quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col) } box(x, y, z, w, h, d, col, rot = 0) { let p = []; for (const [a, b, c] of [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]]) { let u = a * w / 2, v = c * d / 2; p.push([x + u * Math.cos(rot) + v * Math.sin(rot), y + b * h / 2, z - u * Math.sin(rot) + v * Math.cos(rot)]) } for (const f of [[0, 3, 2, 1], [4, 5, 6, 7], [0, 4, 7, 3], [1, 2, 6, 5], [3, 7, 6, 2], [0, 1, 5, 4]]) this.quad(...f.map(i => p[i]), col) } cyl(x, y, z, r, h, col, n = 12, r2 = r) { for (let i = 0; i < n; i++) { let a = i * 2 * Math.PI / n, b = (i + 1) * 2 * Math.PI / n; let p = [x + r * Math.cos(a), y - h / 2, z + r * Math.sin(a)], q = [x + r * Math.cos(b), y - h / 2, z + r * Math.sin(b)], s = [x + r2 * Math.cos(a), y + h / 2, z + r2 * Math.sin(a)], t = [x + r2 * Math.cos(b), y + h / 2, z + r2 * Math.sin(b)]; this.quad(p, s, t, q, col); this.tri([x, y + h / 2, z], t, s, col); this.tri([x, y - h / 2, z], p, q, col) } } roof(x, z, w, d, y, h, col) { let a = [x - w / 2, y, z - d / 2], b = [x + w / 2, y, z - d / 2], c = [x - w / 2, y, z + d / 2], e = [x + w / 2, y, z + d / 2], f = [x, y + h, z - d / 2], g = [x, y + h, z + d / 2]; this.quad(a, c, g, f, col); this.quad(f, g, e, b, col); this.tri(a, f, b, '#e6e4dc'); this.tri(c, e, g, '#e6e4dc'); this.box(x, y + h, z, .14, .12, d + .15, '#773b39') } }
+    function shader(gl, type, src) { let s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); return s }
+    class Engine {
+      constructor(canvas) {
+        this.canvas = canvas; let gl = null; if (new URLSearchParams(location.search).get('renderer') === 'webgl') { try { gl = canvas.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true }) } catch (e) { console.warn('WebGL unavailable', e) } } this.gl = gl; if (!gl) { this.fallback = true; this.ctx = canvas.getContext('2d'); if (!this.ctx) throw Error('Browser tidak mendukung Canvas.'); this.items = []; return; } const vs = `#version 300 es
+precision highp float;in vec3 aPos,aNorm,aColor;uniform vec3 eye,right,up,forward,offset;uniform float aspect,zoom,ortho,angle;out vec3 vColor,vNorm,vPos;out float depth;void main(){float c=cos(angle),s=sin(angle);vec3 p=vec3(c*aPos.x+s*aPos.z,aPos.y,-s*aPos.x+c*aPos.z)+offset;vec3 d=p-eye;float z=dot(d,forward);float x=dot(d,right),y=dot(d,up);float w=mix(z,1.,ortho);float k=mix(1.65,1./zoom,ortho);gl_Position=vec4(x*k/aspect,y*k,mix(1.0002*z-.20002,z/300.*2.-1.,ortho),w);vColor=aColor;vNorm=vec3(c*aNorm.x+s*aNorm.z,aNorm.y,-s*aNorm.x+c*aNorm.z);vPos=p;depth=z;}`; const fs = `#version 300 es
+precision highp float;in vec3 vColor,vNorm,vPos;in float depth;uniform float night;uniform vec3 fog;out vec4 outColor;void main(){vec3 n=normalize(vNorm);float sun=max(dot(n,normalize(vec3(-.55,.9,.65))),0.);float light=.58+.48*sun;vec3 c=vColor*light;float ao=.86+.14*clamp(vPos.y/2.,0.,1.);c*=ao;vec3 dark=c*vec3(.34,.46,.66)+vec3(.02,.025,.045);c=mix(c,dark,night);float f=smoothstep(100.,240.,depth);outColor=vec4(mix(c,fog,f),1.);}`; let p = this.p = gl.createProgram(); gl.attachShader(p, shader(gl, gl.VERTEX_SHADER, vs)); gl.attachShader(p, shader(gl, gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); gl.useProgram(p); this.u = {}; for (const n of ['eye', 'right', 'up', 'forward', 'offset', 'aspect', 'zoom', 'ortho', 'angle', 'night', 'fog']) this.u[n] = gl.getUniformLocation(p, n); this.attrs = ['aPos', 'aNorm', 'aColor'].map(n => gl.getAttribLocation(p, n)); gl.enable(gl.DEPTH_TEST); this.items = []
+      } add(mesh) { if (this.fallback) { let tris = []; for (let i = 0; i < mesh.data.length; i += 27) { let a = mesh.data.slice(i, i + 3), b = mesh.data.slice(i + 9, i + 12), c = mesh.data.slice(i + 18, i + 21), n = mesh.data.slice(i + 3, i + 6), col = mesh.data.slice(i + 6, i + 9); tris.push({ a, b, c, n, col }) } let obj = { tris, visible: true, offset: [0, 0, 0], angle: 0 }; this.items.push(obj); return obj } const gl = this.gl, b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.data), gl.STATIC_DRAW); let obj = { b, count: mesh.data.length / 9, visible: true, offset: [0, 0, 0], angle: 0 }; this.items.push(obj); return obj } begin(cam, night) { let gl = this.gl, c = this.canvas; let dpr = Math.min(devicePixelRatio || 1, 1.6), w = Math.max(1, Math.round(c.clientWidth * dpr)), h = Math.max(1, Math.round(c.clientHeight * dpr)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h } if (gl) gl.viewport(0, 0, w, h); this.aspect = w / h; this.cam = cam; let f = V.norm(V.sub(cam.target, cam.eye)), r = V.norm(V.cross(f, [0, 1, 0])); if (Math.hypot(...r) < .01) r = [1, 0, 0]; let u = V.cross(r, f); this.basis = { f, r, u }; let fog = night ? [.075, .115, .19] : [.64, .77, .79]; if (this.fallback) { this.night = night; this.fog = fog; return } gl.clearColor(...fog, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.useProgram(this.p); for (const [key, val] of Object.entries({ eye: cam.eye, right: r, up: u, forward: f, fog })) gl.uniform3fv(this.u[key], val); for (const [key, val] of Object.entries({ aspect: this.aspect, zoom: cam.zoom || 40, ortho: cam.ortho ? 1 : 0, night: night ? 1 : 0 })) gl.uniform1f(this.u[key], val) } draw() { if (this.fallback) { this.drawCanvas(); return } let gl = this.gl; for (const o of this.items) { if (!o.visible) continue; gl.bindBuffer(gl.ARRAY_BUFFER, o.b); this.attrs.forEach((a, i) => { gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 3, gl.FLOAT, false, 36, i * 12) }); gl.uniform3fv(this.u.offset, o.offset); gl.uniform1f(this.u.angle, o.angle); gl.drawArrays(gl.TRIANGLES, 0, o.count) } } drawCanvas() { let ctx = this.ctx, w = this.canvas.clientWidth, h = this.canvas.clientHeight, { f, r, u } = this.basis, cam = this.cam, eye = cam.eye, aspect = this.aspect, ortho = cam.ortho, zoom = cam.zoom || 40; ctx.setTransform(this.canvas.width / w, 0, 0, this.canvas.height / h, 0, 0); ctx.fillStyle = this.night ? '#131d30' : '#a3c4c9'; ctx.fillRect(0, 0, w, h); let out = [], sun = V.norm([-.55, .9, .65]); for (let obj of this.items) { if (!obj.visible) continue; let ca = Math.cos(obj.angle), sa = Math.sin(obj.angle), off = obj.offset, transform = p => [p[0] * ca + p[2] * sa + off[0], p[1] + off[1], -p[0] * sa + p[2] * ca + off[2]]; for (let t of obj.tris) { let a = transform(t.a), b = transform(t.b), c = transform(t.c), n = [t.n[0] * ca + t.n[2] * sa, t.n[1], -t.n[0] * sa + t.n[2] * ca]; if (V.dot(n, ortho ? V.mul(f, -1) : V.sub(eye, a)) <= 0) continue; let ps = [], depth = 0; for (let p of [a, b, c]) { let d = V.sub(p, eye), z = V.dot(d, f); if (z < .1) { ps = []; break } let k = ortho ? 1 / zoom : 1.65 / z; ps.push([(V.dot(d, r) * k / aspect * .5 + .5) * w, (.5 - V.dot(d, u) * k * .5) * h]); depth += z } if (ps.length !== 3 || ps.every(p => p[0] < 0) || ps.every(p => p[0] > w) || ps.every(p => p[1] < 0) || ps.every(p => p[1] > h)) continue; let area = Math.abs((ps[1][0] - ps[0][0]) * (ps[2][1] - ps[0][1]) - (ps[2][0] - ps[0][0]) * (ps[1][1] - ps[0][1])); if (area < .6) continue; let light = (.58 + .48 * Math.max(V.dot(n, sun), 0)) * (.86 + .14 * clamp(a[1] / 2, 0, 1)); let col = t.col.map((v, i) => clamp(Math.round(255 * (this.night ? v * light * [.34, .46, .66][i] + [.02, .025, .045][i] : v * light)), 0, 255)); let height = (a[1] + b[1] + c[1]) / 3; let layer = Math.max(a[1], b[1], c[1]) < .21 ? 0 : obj.roof ? 2 : 1; out.push({ ps, depth: depth / 3, height, layer, col: 'rgb(' + col.join(',') + ')' }) } } out.sort((a, b) => a.layer - b.layer || (a.layer === 0 ? a.height - b.height || b.depth - a.depth : a.layer === 2 ? a.height - b.height || b.depth - a.depth : b.depth - a.depth)); for (let t of out) { ctx.fillStyle = t.col; ctx.beginPath(); ctx.moveTo(...t.ps[0]); ctx.lineTo(...t.ps[1]); ctx.lineTo(...t.ps[2]); ctx.closePath(); ctx.fill(); } } project(p) { let d = V.sub(p, this.cam.eye), { f, r, u } = this.basis, z = V.dot(d, f), k = this.cam.ortho ? 1 / (this.cam.zoom || 40) : 1.65 / z; if (z <= .1) return null; return [(V.dot(d, r) * k / this.aspect * .5 + .5) * this.canvas.clientWidth, (.5 - V.dot(d, u) * k * .5) * this.canvas.clientHeight] } ray(x, y) { let { f, r, u } = this.basis, c = this.cam; let a = (x / this.canvas.clientWidth * 2 - 1) * this.aspect, b = 1 - y / this.canvas.clientHeight * 2; if (c.ortho) return [V.add(c.eye, V.add(V.mul(r, a * c.zoom), V.mul(u, b * c.zoom))), f]; return [c.eye, V.norm(V.add(f, V.add(V.mul(r, a / 1.65), V.mul(u, b / 1.65))))] }
+    }
+
+    const sites = { all: { name: 'Kawasan Desa Merah Putih', desc: 'Masterplan edukatif yang menghubungkan fasilitas ekonomi desa, dapur produksi makanan, dan sekolah.', center: [0, 0, 0], size: '3 lokasi', type: 'Masterplan', dist: 100 }, kop: { name: 'Kopdes Merah Putih', desc: 'Interpretasi desain Agrinas 18 November 2025: gudang utama, gerai depan, klinik, pupuk dan LPG.', center: [-22, 0, -8], size: '600 m²', type: '30 × 20 m', dist: 48 }, sppg: { name: 'Dapur SPPG', desc: 'Rekonstruksi denah DED BGN 2025, lembar 64–68. Bangunan inti 20 × 20 m dengan teras dan ruang gas tambahan.', center: [17, 0, -8], size: '400 m²', type: '20 × 20 m', dist: 41 }, school: { name: 'Sekolah penerima', desc: 'Titik ilustratif penyaluran makanan bergizi kepada siswa. Bukan model sekolah tertentu.', center: [22, 0, 22], size: '144 m²', type: '12 × 12 m', dist: 33 } };
+    // Local floor-plan coordinates: x from left to right; z from rear to front, in metres.
+    const room = (site, id, name, a, b, c, d, kind, color, desc, group = id) => ({ site, id, name, x: (site === 'kop' ? -37 : 7) + (a + c) / 2, z: -18 + (b + d) / 2, w: c - a, d: d - b, kind, c: color, desc, group });
+    const K = (...a) => room('kop', ...a), S = (...a) => room('sppg', ...a);
+    const col = { retail: '#eaded2', office: '#e0e0dc', storage: '#c5c7c4', wet: '#b5d5d9', clean: '#d8e2e4', staff: '#dfd7c7', utility: '#c9c8c1', prep: '#dce2d6' };
+    const R = (site, id, name, x, z, w, d, kind, c, desc) => ({ site, id, name, x, z, w, d, kind, c, desc, group: id });
+    const rooms = [
+      K('gudang', 'Gudang bahan pokok', 3.5, 0, 30, 14, 'warehouse', col.storage, 'Gudang utama berdenah terbuka dengan rak, palet dan sirkulasi barang.'),
+      K('pupuk', 'Gudang pupuk', 0, 0, 4, 6, 'fertilizer', col.utility, 'Gudang pupuk 4 × 6 m sesuai paparan Agrinas.'),
+      K('lpg', 'Area LPG', 0, 6, 3.5, 10, 'gas', col.utility, 'Penyimpanan LPG bersubsidi; tata letak visual bukan spesifikasi keselamatan.'),
+      K('klinik', 'Klinik desa', 0, 10, 3.5, 20, 'clinic', col.office, 'Klinik desa 3,5 × 10 m, meja konsultasi dan ranjang pemeriksaan.'),
+      K('gerai', 'Gerai toko', 3.5, 14, 20.5, 20, 'store', col.retail, 'Gerai 17 × 6 m dengan rak barang dan kasir, sesuai ukuran paparan Agrinas.'),
+      K('apotek', 'Apotek & simpan pinjam', 20.5, 14, 25, 20, 'pharmacy', col.retail, 'Area layanan tambahan, posisi dan ukuran interpretatif.'),
+      K('logistik', 'Loading / akses gudang', 25, 14, 30, 20, 'loading', col.storage, 'Akses barang dari halaman depan menuju gudang utama.'),
+      K('koridorK', 'Akses gudang', 0, 10, 3.5, 10.01, 'none', col.storage, 'Akses ilustratif.'),
+      // SPPG: plan sheet 64, 20 x 20 m core. Irregular rooms decomposed into rectangular sub-zones.
+      S('toilet1', 'Toilet staf 1', 0, 0, 2, 1.5, 'toilet', col.wet, 'Toilet di dalam zona hunian staf.'),
+      S('staff1a', 'Ruang tidur staf 1', 2, 0, 3.5, 1.5, 'none', col.staff, 'Area tidur staf.', 'staff1'),
+      S('staff1', 'Ruang tidur staf 1', 0, 1.5, 3.5, 4, 'bed', col.staff, 'Ruang istirahat staf.', 'staff1'),
+      S('staff2', 'Ruang tidur staf 2', 0, 4, 3.5, 6.5, 'bed', col.staff, 'Ruang istirahat staf.', 'staff2'),
+      S('toilet2', 'Toilet staf 2', 0, 6.5, 2, 8, 'toilet', col.wet, 'Toilet staf.'),
+      S('staff2a', 'Akses ruang staf 2', 2, 6.5, 3.5, 8, 'none', col.staff, 'Bagian dari ruang tidur staf 2.', 'staff2'),
+      S('toilet3', 'Toilet kepala SPPG', 0, 8, 2, 9.5, 'toilet', col.wet, 'Toilet kepala SPPG.'),
+      S('headA', 'Akses ruang kepala', 2, 8, 3.5, 9.5, 'none', col.staff, 'Bagian ruang kepala SPPG.', 'head'),
+      S('head', 'Ruang tidur Ka. SPPG', 0, 9.5, 3.5, 12, 'bed', col.staff, 'Ruang istirahat kepala SPPG.', 'head'),
+      S('toilet4', 'Toilet ruang kerja', 0, 12, 2, 13.5, 'toilet', col.wet, 'Toilet ruang kerja.'),
+      S('adminA', 'Akses ruang kerja', 2, 12, 3.5, 13.5, 'none', col.office, 'Bagian ruang kerja.', 'admin'),
+      S('admin', 'Ruang kerja SPPI', 0, 13.5, 3.5, 16.5, 'office', col.office, 'Meja kerja dan administrasi.', 'admin'),
+      S('nutrition', 'Ruang konsultasi gizi', 0, 16.5, 2.5, 20, 'office', col.office, 'Meja konsultasi ahli gizi.'),
+      S('lobby', 'Lobby / ruang tamu', 2.5, 16.5, 7, 20, 'lobby', col.office, 'Akses pengunjung dan ruang tunggu.'),
+      S('toilet5', 'Toilet umum 1', 3.5, 0, 5.5, 1.5, 'toilet', col.wet, 'Toilet umum.'),
+      S('toilet6', 'Toilet umum 2', 5.5, 0, 7.5, 1.5, 'toilet', col.wet, 'Toilet umum.'),
+      S('janitor', 'Gudang janitor', 3.5, 1.5, 7.5, 3, 'janitor', col.utility, 'Penyimpanan alat kebersihan.'),
+      S('storage', 'Gudang bahan kering', 3.5, 3, 7.5, 6, 'warehouse', col.storage, 'Penyimpanan bahan kering di rak.'),
+      S('wet', 'Gudang bahan basah', 3.5, 6, 7.5, 9.5, 'cold', col.wet, 'Penyimpanan bahan basah, chiller dan freezer.'),
+      S('milk', 'Ruang simpan susu', 3.5, 9.5, 7.5, 11.5, 'cold', col.clean, 'Penyimpanan susu.'),
+      S('wash', 'Ruang cuci bahan makanan', 3.5, 11.5, 7, 14.5, 'wash', col.wet, 'Pencucian bahan mentah.'),
+      S('receive', 'Penerimaan bahan makanan', 3.5, 14.5, 7, 16.5, 'receive', col.storage, 'Pemeriksaan dan penerimaan bahan.'),
+      S('prepA', 'Akses persiapan', 7.5, 0, 8.75, 3.5, 'none', col.prep, 'Akses ke gudang alat dapur.', 'prep'),
+      S('tools', 'Gudang alat dapur', 8.75, 0, 11.75, 3.5, 'warehouse', col.storage, 'Rak peralatan dapur.'),
+      S('prep', 'Area persiapan bahan makanan', 7.5, 3.5, 11.75, 8.5, 'prep', col.prep, 'Meja persiapan bahan dan pemisahan kerja.', 'prep'),
+      S('prepB', 'Akses persiapan bawah', 7.5, 8.5, 10, 11.5, 'none', col.prep, 'Bagian area persiapan.', 'prep'),
+      S('cook', 'Ruang produksi / rice cooking', 11.75, 0, 20, 8.5, 'cook', col.clean, 'Ruang produksi luas, kompor, rice cooker dan exhaust. Rice cooking berada di sisi kiri bawah ruang produksi.'),
+      S('result', 'Ruang simpan hasil pengolahan', 10, 8.5, 13.5, 11.5, 'dispatch', col.clean, 'Transit makanan matang sebelum packing.', 'packing'),
+      S('packingA', 'Area packing atas', 13.5, 8.5, 20, 11.5, 'none', col.clean, 'Bagian ruang packing.', 'packing'),
+      S('portion', 'Ruang packing', 13.5, 11.5, 20, 17.5, 'portion', col.clean, 'Meja pemorsian dan pengemasan makanan.', 'packing'),
+      S('tray', 'Ruang simpan food tray', 10, 11.5, 13.5, 14.5, 'warehouse', col.clean, 'Penyimpanan food tray bersih.'),
+      S('dirty', 'Ruang cuci food tray', 10, 14.5, 13.5, 16.5, 'dirty', col.wet, 'Area cuci food tray.'),
+      S('loading', 'Area loading / masuk', 7, 11.5, 10, 20, 'loading', col.storage, 'Pintu masuk sisi depan, akses ke penerimaan dan persiapan.'),
+      S('lockerA', 'Akses loker', 10, 16.5, 11.75, 17.5, 'none', col.utility, 'Akses loker pria.'),
+      S('men', 'Locker pria', 10, 17.5, 11.75, 20, 'locker', col.utility, 'Ruang loker pria.'),
+      S('women', 'Locker wanita', 11.75, 16.5, 13.5, 20, 'locker', col.utility, 'Ruang loker wanita.'),
+      S('dispatch', 'Area distribusi makanan / keluar', 13.5, 17.5, 20, 20, 'dispatch', col.clean, 'Pintu keluar distribusi makanan pada sisi depan kanan.'),
+      S('gas', 'Ruang gas', 20, 3.5, 21.5, 7, 'gas', col.utility, 'Ruang gas tambahan di sisi kanan sesuai denah; instalasi teknis tidak dimodelkan.'),
+      R('school', 'class1', 'Ruang kelas', 19, 22, 6, 12, 'class', '#d4c4a1', 'Kelas ilustratif sebagai tempat siswa menerima makanan.'), R('school', 'class2', 'Ruang penerima MBG', 25, 22, 6, 12, 'class', '#c2d5a8', 'Titik edukatif penerimaan dan pembagian makanan bergizi.')];
+    // Avoid overlap at the rear-left fertilizer bay; split the open warehouse into two rectangles.
+    const warehouse = rooms.find(r => r.id === 'gudang'); warehouse.x = -37 + (4 + 30) / 2; warehouse.w = 26;
+    rooms.splice(1, 0, K('gudangA', 'Perluasan gudang utama', 3.5, 6, 4, 14, 'none', col.storage, 'Bagian gudang utama.', 'gudang'));
+    rooms.splice(rooms.findIndex(r => r.id === 'koridorK'), 1);
+    const tour = ['gudang', 'gerai', 'logistik', 'receive', 'storage', 'wash', 'prep', 'cook', 'portion', 'dispatch', 'class2', 'dirty'];
+
+    // Vehicle positions are derived from the current front entrances, not the old rear road.
+    const docks = Object.fromEntries(['logistik', 'loading', 'dispatch', 'class2'].map(id => { const r = rooms.find(r => r.id === id); return [id, [r.x, id === 'class2' ? r.z - r.d / 2 - 2.9 : r.z + r.d / 2 + 4.2]] }));
+    // Each frame is [seconds, x, z, heading, activity]. Front of truck is local -Z.
+    const headingN = 0, headingE = -Math.PI / 2, headingS = Math.PI, headingW = Math.PI / 2, road = 8.9;
+    const [kx, kz] = docks.logistik, [lx, lz] = docks.loading, [dx, dz] = docks.dispatch, [sx, sz] = docks.class2;
+    const deliveryRoutes = [
+      [[0, kx, kz, headingS, 'Muat bahan di Kopdes'], [5, kx, kz, headingS, 'Muat bahan di Kopdes'], [7, kx, road, headingS, 'Keluar dari loading Kopdes'], [8, kx, road, headingE, 'Belok ke jalan'], [17, lx, road, headingE, 'Menuju SPPG'], [18, lx, road, headingS, 'Bersiap mundur'], [20, lx, lz, headingS, 'Mundur ke loading SPPG'], [27, lx, lz, headingS, 'Bongkar bahan — loading SPPG'], [29, lx, road, headingS, 'Keluar dari loading SPPG'], [30, lx, road, headingW, 'Kembali ke Kopdes'], [39, kx, road, headingW, 'Kembali ke Kopdes'], [40, kx, road, headingS, 'Bersiap mundur'], [42, kx, kz, headingS, 'Parkir loading Kopdes'], [64, kx, kz, headingS, 'Muat bahan di Kopdes']],
+      [[0, dx, dz, headingS, 'Muat makanan — pintu distribusi'], [30, dx, dz, headingS, 'Muat makanan — pintu distribusi'], [32, dx, road, headingS, 'Keluar dari pintu distribusi'], [33, dx, road, headingE, 'Menuju sekolah'], [34, sx, road, headingE, 'Menuju sekolah'], [35, sx, road, headingN, 'Bersiap mundur ke sekolah'], [38, sx, sz, headingN, 'Mundur ke titik penerima MBG'], [46, sx, sz, headingN, 'Serah terima makanan di sekolah'], [49, sx, road, headingN, 'Keluar dari sekolah'], [50, sx, road, headingW, 'Kembali ke SPPG'], [51, dx, road, headingW, 'Kembali ke SPPG'], [52, dx, road, headingS, 'Bersiap mundur'], [54, dx, dz, headingS, 'Parkir pintu distribusi'], [64, dx, dz, headingS, 'Muat makanan — pintu distribusi']]
+    ];
+    function sampleDelivery(route, t) { t = ((t % 64) + 64) % 64; let i = 0; while (i < route.length - 2 && t >= route[i + 1][0]) i++; const a = route[i], b = route[i + 1], u = (t - a[0]) / (b[0] - a[0]), delta = Math.atan2(Math.sin(b[3] - a[3]), Math.cos(b[3] - a[3])); return { x: a[1] + (b[1] - a[1]) * u, z: a[2] + (b[2] - a[2]) * u, angle: a[3] + delta * u, activity: b[4] }; }
+
+
+    const C = { wall: '#e8e5d9', trim: '#9e3032', steel: '#a9b7b9', dark: '#42515a', wood: '#a77f52', glass: '#6f9fae', floor: '#dbddd4' };
+    function build(engine) {
+      let m = new Mesh(), roofs = [], colliders = [], labels = [], flow = new Mesh(), selection = new Mesh(); const b = (...a) => m.box(...a), c = (...a) => m.cyl(...a); const rect = (x, z, w, d, y = .03, col = '#b8beb7') => b(x, y, z, w, .05, d, col); const solid = (x, z, w, d, y = 1.55, h = 3.1, col = C.wall) => { b(x, y, z, w, h, d, col); colliders.push({ x, z, w, d }) }; let seed = 42; const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 };
+      // Landscape, asphalt, paths and markings.
+      // Tile the terrain so Canvas near-plane clipping cannot hide the entire ground.
+      for (let xx = -75; xx < 75; xx += 5)for (let zz = -47.5; zz < 57.5; zz += 5)rect(xx + 2.5, zz + 2.5, 5, 5, -.12, '#77946b'); rect(0, 7, 86, 8, .01, '#515c61'); rect(1, 20, 7, 37, .015, '#515c61'); rect(0, -24, 86, 5, .01, '#646e70'); rect(-22, -8, 34, 24, .045, '#b9b9a8'); rect(17, -8, 24, 24, .045, '#b9b9a8'); rect(22, 22, 18, 17, .045, '#b9b9a8'); rect(-22, 2.8, 30, 1.6, .10, '#d3c7b1'); rect(17, 2.8, 20, 1.6, .10, '#d3c7b1'); for (let x = -40; x <= 40; x += 4)rect(x, 7, 1.8, .12, .055, '#e8d8a5'); for (let z = 14; z < 38; z += 4)rect(1, z, .12, 1.8, .055, '#e8d8a5'); for (let x = -38; x < 30; x += 4) { rect(x, 11.5, 2, .10, .07, '#e4e4dc'); rect(x - 1, 13, .10, 3, .07, '#e4e4dc') } for (let x = -4; x < 5; x += .7)rect(x, 10, .35, 2, .07, '#e9e4d5');
+      // Rice plots and trees.
+      for (let i = 0; i < 3; i++) { let x = -25 + i * 9; rect(x, 25, 8, 18, .0, '#85975e'); for (let j = 0; j < 10; j++) { rect(x, 17 + j * 1.6, 7.5, .26, .04, '#5d824a'); for (let k = 0; k < 8; k++)c(x - 3.3 + k * .9, .22, 17 + j * 1.6, .13, .36, '#a4c56b', 5, .03) } }
+      function tree(x, z, s = 1) { c(x, 1.3 * s, z, .19 * s, 2.6 * s, '#785a41', 8); for (let j = 0; j < 3; j++)c(x + (j - 1) * .65 * s, 2.7 * s + j * .35 * s, z + (j % 2) * .5 * s, 1.35 * s, 1.8 * s, ['#547b53', '#71945b', '#658c5b'][j], 9, .15 * s); rect(x, z, 1.5 * s, 1.5 * s, .025, '#71825a') }
+      for (let x = -43; x <= 43; x += 7) { tree(x, -28, .9 + rand() * .3); if (x < -34 || x > 31) tree(x, 17, 1.1) } for (let z = -20; z <= 32; z += 8) { tree(-44, z, .9); tree(38, z, .9) }
+      function lamp(x, z) { c(x, 1.8, z, .065, 3.6, '#59686c', 8); b(x + .28, 3.5, z, .65, .12, .23, '#65767c'); b(x + .50, 3.42, z, .22, .08, .22, '#fff2b6') } for (let x = -37; x < 40; x += 12)lamp(x, 12); for (let x = -35; x < 40; x += 12)lamp(x, -21);
+      // Building shell with portals, window frames and actual openings.
+      const bounds = { kop: [-37, -7, -18, 2], sppg: [7, 27, -18, 2], school: [16, 28, 16, 28] };
+      function wall(x1, z1, x2, z2, external = false, open = true) { let hor = z1 === z2, len = hor ? x2 - x1 : z2 - z1, mid = (hor ? x1 + x2 : z1 + z2) / 2, base = hor ? z1 : x1; const piece = (a, l, y, h, col, coll = false) => { if (l < .01) return; let x = hor ? a : base, z = hor ? base : a, w = hor ? l : .16, d = hor ? .16 : l; if (coll) solid(x, z, w, d, y, h, col); else b(x, y, z, w, h, d, col) }; let gap = open ? Math.min(1.5, len * .35) : 0; if (!open) { piece(mid, len, 1.55, 3.1, C.wall, true); return } let side = (len - gap) / 2; piece(mid - gap / 2 - side / 2, side, 1.55, 3.1, C.wall, true); piece(mid + gap / 2 + side / 2, side, 1.55, 3.1, C.wall, true); piece(mid, gap, 2.75, .7, C.wall); piece(mid - gap / 2, .09, 1.2, 2.4, C.dark); piece(mid + gap / 2, .09, 1.2, 2.4, C.dark); piece(mid, gap, 2.42, .09, C.dark); if (external) { piece(mid, len, 3.12, .18, C.trim); for (let s of [-1, 1]) if (side > 1.2) { let p = mid + s * (gap / 2 + side / 2); piece(p, Math.min(1.5, side * .65), 1.65, 1.04, C.glass); piece(p, .045, 1.65, 1.05, C.dark); } } }
+      let edges = new Map(); for (const r of rooms) { rect(r.x, r.z, r.w - .08, r.d - .08, .105, r.c); const x0 = r.x - r.w / 2, x1 = r.x + r.w / 2, z0 = r.z - r.d / 2, z1 = r.z + r.d / 2; for (const e of [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]]) { let key = e.join(','); edges.set(key, { e, site: r.site }) } }
+      // Partition walls follow the room grid; open sub-zones of one room share a continuous floor.
+      function facade(x1, z1, x2, z2, site, external, open, window = false, wide = false) {
+        const hor = z1 === z2, len = hor ? x2 - x1 : z2 - z1, mid = (hor ? x1 + x2 : z1 + z2) / 2, base = hor ? z1 : x1;
+        const H = external ? (site === 'kop' ? 4.8 : 3.2) : 3.0;
+        const finish = site === 'kop' ? '#eeece5' : '#e1edf0', accent = site === 'kop' ? '#a12b31' : '#43a9d3';
+        const piece = (a, l, y, h, col, depth = .16, coll = false) => { if (l < .015 || h < .015) return; let x = hor ? a : base, z = hor ? base : a, w = hor ? l : depth, d = hor ? depth : l; if (coll) solid(x, z, w, d, y, h, col); else b(x, y, z, w, h, d, col) };
+        if (window && len > 1.4) {
+          let gw = Math.min(len - .38, wide ? len * .83 : 1.35), side = (len - gw) / 2; for (let sign of [-1, 1]) piece(mid + sign * (gw / 2 + side / 2), side, H / 2, H, finish, .19, true); piece(mid, gw, .44, .88, finish, .19, true); piece(mid, gw, (2.5 + H) / 2, H - 2.5, finish, .19); piece(mid, gw, 1.68, 1.62, '#799aa7', .10, true); piece(mid, gw, 2.49, .09, '#e3e5e1', .23); piece(mid, gw, .88, .09, '#e3e5e1', .23); for (let k = -1; k <= 1; k++)piece(mid + k * gw / 2, .065, 1.68, 1.62, '#e3e5e1', .20);
+        } else if (open && len > 1.1) {
+          let gap = Math.min(wide ? 3.5 : 1.15, len - .32), side = (len - gap) / 2, dh = wide && site === 'kop' ? 3.3 : 2.25; for (let sign of [-1, 1]) { piece(mid + sign * (gap / 2 + side / 2), side, H / 2, H, finish, .19, true); piece(mid + sign * gap / 2, .075, dh / 2, dh, '#66777c', .20) } piece(mid, gap, (H + dh) / 2, H - dh, finish, .19); piece(mid, gap, dh, .08, '#66777c', .20);
+        } else piece(mid, len, H / 2, H, finish, .19, true);
+        if (external) { if (!open) piece(mid, len, .35, .54, accent, .205); if (site === 'kop') piece(mid, len, 4.12, .48, '#4e5a5e', .21); else piece(mid, len, 3.11, .14, '#83bdcf', .22) }
+      }
+      function hip(mesh, x, z, w, d, y, h, ridge, clr) { let A = [x - w / 2, y, z - d / 2], B = [x + w / 2, y, z - d / 2], C = [x + w / 2, y, z + d / 2], D = [x - w / 2, y, z + d / 2], E = [x - ridge / 2, y + h, z], F = [x + ridge / 2, y + h, z]; mesh.quad(A, E, F, B, clr); mesh.quad(D, C, F, E, clr); mesh.tri(A, D, E, clr); mesh.tri(B, F, C, clr); mesh.box(x, y + h, z, ridge + .1, .12, .18, clr); }
+      for (const site of ['kop', 'sppg']) {
+        let rr = rooms.filter(r => r.site === site), [x0, x1, z0, z1] = bounds[site];
+        for (let hor of [true, false]) {
+          let lines = [...new Set(rr.flatMap(r => hor ? [r.z - r.d / 2, r.z + r.d / 2] : [r.x - r.w / 2, r.x + r.w / 2]).map(n => +n.toFixed(5)))];
+          for (let line of lines) {
+            let spans = rr.filter(r => Math.abs(Math.abs((hor ? r.z : r.x) - line) - (hor ? r.d : r.w) / 2) < .0001).map(r => ({ r, a: hor ? r.x - r.w / 2 : r.z - r.d / 2, b: hor ? r.x + r.w / 2 : r.z + r.d / 2 })); let cuts = [...new Set(spans.flatMap(s => [s.a, s.b]).map(n => +n.toFixed(5)))].sort((a, b) => a - b);
+            for (let i = 0; i < cuts.length - 1; i++) {
+              let a = cuts[i], e = cuts[i + 1], adj = spans.filter(s => s.a <= a + .0001 && s.b >= e - .0001).map(s => s.r); if (!adj.length || adj.length === 2 && adj[0].group === adj[1].group) continue; let ext = adj.length === 1; let front = hor && Math.abs(line - z1) < .01, ids = adj.map(r => r.id); let open = false, win = false, wide = false;
+              if (ext) { if (site === 'kop') { open = front && ids.some(id => ['gerai', 'klinik', 'apotek', 'logistik'].includes(id)); wide = ids.includes('logistik'); win = front && !open || !hor && ids.includes('klinik'); } else { open = front && ids.some(id => ['lobby', 'loading', 'dispatch'].includes(id)) || ids.includes('gas') && !hor; wide = ids.includes('loading') || ids.includes('dispatch'); win = !open && adj[0].kind !== 'toilet' && adj[0].kind !== 'gas'; } }
+              else { let pair = (a, b) => ids.includes(a) && ids.includes(b); if (site === 'kop') open = !ids.includes('lpg') && !ids.includes('pupuk'); else { open = ids.some(id => id.startsWith('toilet')) && ids.some(id => ['staff1a', 'staff1', 'staff2', 'staff2a', 'headA', 'head', 'adminA', 'admin', 'janitor'].includes(id)) || ['loading', 'prep', 'prepA', 'prepB', 'result', 'portion', 'packingA', 'lobby', 'lockerA'].some(id => ids.includes(id)) || pair('wash', 'receive') || pair('cook', 'prep') || pair('cook', 'result'); if (ids.includes('gas')) open = false; if (ids.includes('dirty') && ids.includes('portion')) open = false; if (pair('storage', 'prep') || pair('wet', 'prep') || pair('milk', 'prepB') || pair('tools', 'prep') || pair('tools', 'prepA') || pair('janitor', 'prepA') || pair('dirty', 'loading') || pair('tray', 'loading') || pair('women', 'dirty') || pair('men', 'lockerA') || pair('nutrition', 'lobby') || pair('admin', 'lobby')) open = true; } }
+              if (site === 'kop' && front && ids.includes('gerai')) { let n = 5; for (let k = 0; k < n; k++)facade(a + (e - a) * k / n, line, a + (e - a) * (k + 1) / n, line, site, true, k === 0 || k === 4, k !== 0 && k !== 4, true); continue; }
+              if (site === 'sppg' && ext && ids.includes('gas')) { // roof height stays low for the utility annex
+                if (hor) wall(a, line, e, line, false, open); else wall(line, a, line, e, false, open);
+              } else if (hor) facade(a, line, e, line, site, ext, open, win, wide); else facade(line, a, line, e, site, ext, open, win, wide);
+            }
+          }
+        }
+        let x = (x0 + x1) / 2, z = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0, roof = new Mesh(); let y = site === 'kop' ? 4.85 : 3.3, clr = site === 'kop' ? '#ba3d32' : '#8fa6ad';
+        roof.box(x, y - .06, z, w + 1.2, .14, d + 1.2, site === 'kop' ? '#e4e5df' : '#b9c6ca'); hip(roof, x, z, w + 1.2, d + 1.2, y, site === 'kop' ? 2.0 : 3.3, site === 'kop' ? 22 : 7, clr);
+        // Raised ridge / ribbed metal roof and smaller entry roofs, per elevation references.
+        for (let xx = x0 + 1; xx < x1; xx += .55) {
+          let ridge = site === 'kop' ? 22 : 7, dist = Math.abs(xx - x), h = (site === 'kop' ? 2 : 3.3) * Math.max(0, Math.min(1, (w / 2 + .6 - dist) / (w / 2 + .6 - ridge / 2))); if (h < .03) continue; for (let sign of [-1, 1]) {
+            let dz = (d / 2 + .6) * h / (site === 'kop' ? 2 : 3.3); let a = [xx, y, z + sign * (d / 2 + .6)], e = [xx, y + h, z + sign * (d / 2 + .6 - dz)]; // ribs on roof plane
+            let rib = .035; let pts = [[a[0] - rib, a[1] + .022, a[2]], [e[0] - rib, e[1] + .022, e[2]], [e[0] + rib, e[1] + .022, e[2]], [a[0] + rib, a[1] + .022, a[2]]]; if (sign > 0) pts.reverse(); roof.quad(...pts, site === 'kop' ? '#d25a47' : '#b2c6cd');
+          }
+        }
+        if (site === 'kop') { roof.box(x - 2.5, 2.88, z1 + .75, w - 5, .14, 1.65, '#ae3030'); for (let xx = x0 + .4; xx < x1 - 5; xx += 3.1)b(xx, 1.45, z1 + .8, .31, 2.9, .31, '#ac3035'); b(x1 - 2.5, 3.86, z1 + .11, 4.6, .35, .20, '#a22e31'); for (let xx = x0 + .5; xx < x1 - 4.5; xx += 1.05)b(xx, 4.12, z1 + .14, .065, .49, .06, '#c4c8c5'); }
+        else { for (let xx of [x0 + 8.5, x0 + 15]) { hip(roof, xx, z1 + .72, 3.35, 2.4, 2.85, .85, 1.1, '#9eb1b7'); for (let dx of [-1.45, 1.45]) b(xx + dx, 1.42, z1 + 1.52, .19, 2.85, .19, '#e0e8e8'); rect(xx, z1 + 1, 3.35, 2.0, .11, '#d4d6d2') } roof.box(x1 + .75, 3.17, z0 + 5.25, 1.8, .16, 3.8, '#8fa6ad'); b(x1 + 2.25, 1.9, z0 + 12, .16, 3.8, .16, '#9da9ac'); for (let dx of [-.42, .42]) for (let dz of [-.42, .42]) b(x1 + 2.25 + dx, 1.65, z0 + 12 + dz, .08, 3.3, .08, '#aa4b44'); c(x1 + 2.25, 3.85, z0 + 12, .58, .85, '#d9dfdc', 16); }
+        let ro = engine.add(roof); ro.roof = true; roofs.push(ro); labels.push({ p: [x, site === 'kop' ? 7.3 : 7.0, z], text: site === 'kop' ? 'KOPERASI DESA MERAH PUTIH' : 'SPPG • BGN 2025', site, main: true });
+      }
+      // Split overlapping edges into minimal segments; only one shared wall per edge.
+      for (const site of ['school']) {
+        let rr = rooms.filter(r => r.site === site), [x0, x1, z0, z1] = bounds[site]; for (const hor of [true, false]) {
+          let coord = [...new Set(rr.flatMap(r => hor ? [r.z - r.d / 2, r.z + r.d / 2] : [r.x - r.w / 2, r.x + r.w / 2]))]; for (const line of coord) {
+            let spans = rr.filter(r => hor ? Math.abs(Math.abs(r.z - line) - r.d / 2) < .001 : Math.abs(Math.abs(r.x - line) - r.w / 2) < .001).map(r => hor ? [r.x - r.w / 2, r.x + r.w / 2] : [r.z - r.d / 2, r.z + r.d / 2]); let cuts = [...new Set(spans.flat())].sort((a, b) => a - b); for (let i = 0; i < cuts.length - 1; i++) {
+              let a = cuts[i], e = cuts[i + 1]; if (!spans.some(s => s[0] <= a && s[1] >= e)) continue; let ext = hor ? (line === z0 || line === z1) : (line === x0 || line === x1); let open = !ext || (hor && (line === z1 || line === z0)) || (!hor && site === 'sppg'); // SPPG dirty-wash room isolated from clean dispatch by closed partition.
+              if (site === 'sppg' && !hor && line === 13 && a === -4) open = false;
+              if (site === 'sppg' && hor && line === -4 && a === 7) open = false;
+              if (hor) wall(a, line, e, line, ext, open); else wall(line, a, line, e, ext, open)
+            }
+          }
+        }
+        let { center } = sites[site], x = center[0], z = center[2], w = x1 - x0, d = z1 - z0, roof = new Mesh(); roof.box(x, 3.22, z, w + .8, .18, d + .8, site === 'kop' ? '#b34542' : '#5b6a6a'); roof.roof(x, z, w + .9, d + .9, 3.32, site === 'kop' ? 2.9 : 2.2, site === 'kop' ? '#a44946' : site === 'sppg' ? '#697d7f' : '#ae624a'); for (let j = -d / 2; j < d / 2; j += 1.25)roof.box(x, 3.33, z + j, w + .8, .08, .045, '#625b57'); let roofObj = engine.add(roof); roofObj.roof = true; roofs.push(roofObj); b(x, 3.17, z1 + .6, w + .2, .25, 1.3, site === 'kop' ? '#b23e3f' : '#e4e5dc'); for (let xx = x0 + .3; xx < x1; xx += Math.max(4, w / 4))b(xx, 1.55, z1 + .65, .2, 3.1, .2, '#deddd4'); b(x, 2.9, z1 + .13, Math.min(w - 1, 13), .36, .10, site === 'kop' ? '#b13437' : site === 'sppg' ? '#316b67' : '#b48543'); labels.push({ p: [x, 6.5, z], text: site === 'kop' ? 'KOPERASI DESA MERAH PUTIH' : site === 'sppg' ? 'SPPG • DAPUR MBG' : 'SEKOLAH', site, main: true });
+      }
+      // Furniture kit, stainless equipment, shelves, crates, office desks.
+      function table(x, z, w = 1.7, d = .75, col = C.steel) { b(x, .91, z, w, .09, d, col); for (let dx of [-1, 1]) for (let dz of [-1, 1]) b(x + dx * (w / 2 - .10), .46, z + dz * (d / 2 - .10), .07, .87, .07, C.dark); b(x, .25, z, w - .12, .06, d - .12, C.steel) }
+      function crate(x, y, z, w = .55, col = '#b08a59') { b(x, y, z, w, .34, .43, col); b(x, y + .03, z + .22, w * .5, .045, .016, '#695d4a') }
+      function shelf(x, z, w = 2, d = .65, typ = 'boxes') { for (let dx of [-1, 1]) for (let dz of [-1, 1]) b(x + dx * w / 2, 1.05, z + dz * d / 2, .07, 2.1, .07, C.dark); for (let k = 0; k < 4; k++) { let y = .24 + k * .55; b(x, y, z, w, .07, d, C.steel); for (let j = 0; j < Math.floor(w / .42); j++) { let xx = x - w / 2 + .22 + j * .42; if (typ === 'products') { let colors = ['#d5a553', '#b95f50', '#e5d7a0', '#8fae81', '#a6c1cb']; b(xx, y + .18, z, .28, .29, .29, colors[(j + k) % 5]); b(xx, y + .18, z + d / 2 - .16, .2, .10, .015, '#e8e6d9') } else crate(xx, y + .21, z, .34, typ === 'fert' ? '#d1cda3' : '#b99366') } } }
+      function longRackX(x, z, w = 5.6, d = .78, typ = 'boxes') { shelf(x, z, w, d, typ) }
+      function longRackZ(x, z, w = .82, d = 4.2, typ = 'products') {
+        for (let dx of [-1, 1]) for (let dz of [-1, 1]) b(x + dx * w / 2, 1.05, z + dz * d / 2, .07, 2.1, .07, C.dark);
+        for (let k = 0; k < 4; k++) {
+          let y = .24 + k * .55; b(x, y, z, w, .07, d, C.steel);
+          for (let j = 0; j < Math.max(1, Math.floor(d / .58)); j++) {
+            let zz = z - d / 2 + .34 + j * .58;
+            if (typ === 'products') {
+              let colors = ['#d5a553', '#b95f50', '#e5d7a0', '#8fae81', '#a6c1cb'];
+              b(x, y + .18, zz, .30, .29, .28, colors[(j + k) % 5]);
+              b(x + w / 2 - .12, y + .18, zz, .015, .10, .18, '#e8e6d9');
+            } else crate(x, y + .21, zz, .34, typ === 'fert' ? '#d1cda3' : '#b99366');
+          }
+        }
+      }
+      function populateKopdesStore(r) {
+        let { x, z, w, d } = r, left = x - w / 2 + .95, right = x + w / 2 - .95, back = z - d / 2 + .95, front = z + d / 2 - 1.0;
+        let aisleX = [left + 1.7, x, right - 1.7], rackDepth = Math.max(3.9, d - 1.45);
+        for (let px of aisleX) longRackZ(px, z - .1, .82, Math.min(4.35, rackDepth), 'products');
+        table(right - .6, front, 2.0, .76, C.wood); b(right - .6, 1.13, front, .42, .35, .24, C.dark);
+        table(left + .35, front, 1.2, .56, C.wood);
+      }
+      function populateKopdesWarehouse(r) {
+        let { x, z, w, d } = r, left = x - w / 2 + .95, right = x + w / 2 - .95, back = z - d / 2 + .95, front = z + d / 2 - .95;
+        let span = Math.max(3.8, w - 3.2), rows = [back + 1.15, z, z + Math.min(2.65, d / 2 - 1.3)];
+        for (let zz of rows) longRackX(x, zz, Math.min(8.8, span), .92, 'boxes');
+        // side pallets for additional bulk storage
+        for (let zz = back + .75; zz < front - .4; zz += 1.15) { crate(left + .15, .22, zz, .55); crate(right - .15, .22, zz, .55) }
+      }
+      function sink(x, z, w = 1.8) { table(x, z, w, .8); b(x, .968, z, w * .66, .035, .55, '#657f88'); b(x, .99, z, w * .56, .04, .46, '#3e5b65'); c(x, 1.14, z - .3, .035, .33, C.steel, 8); b(x, 1.29, z - .19, .06, .06, .25, C.steel) }
+      function fridge(x, z) { b(x, 1.10, z, .9, 2.05, .85, '#b2c3cb'); b(x, 1.1, z + .43, .83, 1.97, .035, '#dce5e7'); b(x + .32, 1.17, z + .47, .045, .45, .07, C.dark); b(x, 1.77, z + .46, .30, .14, .04, '#426b72') }
+      function siteColor(site) { return site === 'kop' ? '#679951' : '#9ca8ab' }
+      function chair(x, z) { b(x, .46, z, .42, .10, .43, '#7f9298'); b(x, .80, z - .18, .43, .55, .09, '#7f9298'); for (let dx of [-1, 1]) for (let dz of [-1, 1]) b(x + dx * .16, .24, z + dz * .16, .055, .48, .055, C.dark) }
+      function desk(x, z) { table(x, z, 1.55, .76, C.wood); b(x, 1.22, z - .2, .55, .36, .08, C.dark); b(x, 1.22, z - .15, .49, .30, .025, '#8db4bf'); b(x, 1.0, z - .05, .38, .04, .22, C.dark); chair(x, z + .65) }
+      function stove(x, z) { b(x, .52, z, 1.65, 1, .86, '#87999e'); b(x, 1.03, z, 1.70, .09, .91, '#394a50'); for (let dx of [-.42, .42]) { c(x + dx, 1.1, z, .23, .06, '#1e2d32'); c(x + dx, 1.32, z, .23, .38, '#b8c7c9'); c(x + dx, 1.53, z, .25, .05, '#dbe3e2'); c(x + dx, 1.58, z, .06, .07, C.dark) } b(x, 2.52, z, 1.9, .32, 1.05, '#9eafb1'); b(x, 2.85, z, .43, .55, .43, '#9eafb1') }
+      for (let r of rooms) {
+        let { x, z, w, d, kind } = r;
+        if (kind !== 'none') labels.push({ p: [x, .3, z], text: r.name, site: r.site, room: r.id });
+        let left = x - w / 2 + .85, right = x + w / 2 - .85, back = z - d / 2 + .85, front = z + d / 2 - .9;
+        switch (kind) {
+          case 'store':
+            if (r.id === 'gerai') populateKopdesStore(r);
+            else {
+              for (let xx = left + .8; xx < right - .6; xx += 2.2) { shelf(xx, back, 1.65, .75, 'products'); if (d > 7) shelf(xx, z - .35, 1.65, .75, 'products') }
+              table(right - 1, front, 1.8, .75, C.wood); b(right - 1, 1.13, front, .42, .35, .24, C.dark);
+            }
+            break;
+          case 'pharmacy':
+            for (let xx = left + .8; xx < right - .6; xx += 2.2) { shelf(xx, back, 1.65, .75, 'products'); if (d > 7) shelf(xx, z - .35, 1.65, .75, 'products') }
+            table(right - 1, front, 1.8, .75, C.wood); b(right - 1, 1.13, front, .42, .35, .24, C.dark);
+            break;
+          case 'warehouse':
+            if (r.id === 'gudang') populateKopdesWarehouse(r);
+            else {
+              for (let zz = back; zz < front - 1; zz += (r.id === 'gudang' ? 3.4 : 2.25))for (let xx = left + .6; xx < right - .4; xx += (r.id === 'gudang' ? 4 : 2.35))shelf(xx, zz, 1.65, .82, 'boxes');
+              if (r.id === 'storage') fridge(right, front);
+            }
+            break;
+          case 'fertilizer':
+            for (let zz = back; zz < front - 1; zz += 2.25)for (let xx = left + .6; xx < right - .4; xx += 2.35)shelf(xx, zz, 1.65, .82, 'fert');
+            break;
+          case 'cold': for (let xx = left; xx <= right; xx += 1.25)fridge(xx, back); for (let zz = z - 2; zz < front - 1; zz += 2)shelf(x, zz, 2.5, .8); break;
+          case 'clinic': desk(x, back + 1); b(x, .62, z + 1, .85, .20, 1.95, '#7395ac'); b(x, .30, z + 1, .65, .45, 1.65, C.steel); b(x, .76, z + .3, .55, .13, .37, '#eeeae0'); break;
+          case 'bed': b(x - .4, .42, z, .95, .28, 1.9, '#9e8064'); b(x - .4, .64, z, .95, .19, 1.85, '#eee9dd'); b(x - .4, .79, z - .58, .76, .14, .40, '#f5f3ed'); b(right, 1.0, back, .55, 1.9, .55, '#afaaa0'); break;
+          case 'toilet': b(x - .3, .39, z, .46, .37, .60, '#f1f0e9'); c(x - .3, .49, z + .13, .26, .19, '#eceee9', 12); b(x - .3, .76, z - .26, .42, .45, .18, '#e1e7e6'); b(x + .48, .82, z - .30, .50, .14, .38, '#e9ece8'); break;
+          case 'locker': for (let zz = z - d / 2 + .4; zz < z + d / 2 - .2; zz += .48) { b(x - w / 2 + .26, 1.02, zz, .42, 1.95, .44, '#adb9bb'); b(x - w / 2 + .49, 1.1, zz, .035, .12, .07, '#4d666e') } break;
+          case 'gas': for (let xx = x - w / 2 + .4; xx < x + w / 2 - .2; xx += .6)for (let zz = z - d / 2 + .5; zz < z + d / 2 - .2; zz += .8) { c(xx, .35, zz, .24, .62, siteColor(r.site), 12); c(xx, .71, zz, .12, .10, siteColor(r.site), 10) } break;
+          case 'janitor': shelf(x, z, Math.min(w - .35, 2), .5); break;
+          case 'lobby': for (let xx = x - w / 2 + .6; xx < x + w / 2 - .3; xx += .65)chair(xx, back); table(x, z + .6, 1.35, .6, C.wood); break;
+          case 'office': if (w < 4 || d < 3.5) { desk(x, z - .4); break } desk(left + .7, back + .4); desk(right - .7, back + .4); table(x, z + 1, 2.5, 1.1, C.wood); chair(x - .8, z + 2); chair(x + .8, z + 2); chair(x - .8, z); chair(x + .8, z); break;
+          case 'loading': case 'receive': case 'dispatch': for (let xx = left + .2; xx < right; xx += 1.1) { b(xx, .19, back, .9, .16, .9, C.wood); for (let k = 0; k < 3; k++)crate(xx, .45 + k * .35, back, .75, kind === 'dispatch' ? '#819da3' : '#b89163') } table(x, front, 1.7, .75); b(x, 1.05, front, .42, .15, .42, C.dark); break;
+          case 'wash': case 'dirty': sink(x, back, Math.min(3.4, w - 1)); sink(x, z, Math.min(3.4, w - 1)); shelf(x, front, Math.min(2.6, w - 1), .6); break;
+          case 'prep': case 'portion': for (let zz = back + .25; zz < front - .2; zz += 1.75) { table(x - 1.3, zz, 2.05, .78); table(x + 1.3, zz, 2.05, .78); for (let dx of [-1.6, -1, 1, 1.6]) b(x + dx, 1.00, zz, .39, .09, .3, kind === 'prep' ? '#a1b972' : '#d6e0e1') } break;
+          case 'cook': for (let xx = left + .3; xx < right - .4; xx += 2.1)stove(xx, back); for (let zz = z - 1; zz < front; zz += 2.3) { table(x, zz, 2.8, 1.0); c(left, 1.0, zz, .43, .72, '#b5c6c9', 14); b(right, .9, zz, .85, 1.6, .75, '#a9b7b9') } table(x, z, 2.8, 1.0); for (let dx of [-.7, .7]) c(x + dx, 1.18, z, .24, .43, '#bac8ca'); break;
+          case 'class': for (let zz = back + 1.7; zz < front - 1; zz += 1.55)for (let xx = x - 1.4; xx < x + 1.7; xx += 1.4) { table(xx, zz, .9, .55, C.wood); chair(xx, zz + .55) } b(x, 1.9, back - .65, 3.5, .95, .1, '#41655c'); break;
+        }
+      }
+      // Village utility shed, loading canopies, parking blocks, landscaping.
+      // Retire obsolete rear loading shelters; loading bays are now on the front apron.
+      for (const id of ['logistik', 'loading', 'dispatch', 'class2']) { const [x, z] = docks[id]; rect(x, z, 2.65, 4.9, .078, '#67747a'); for (const dx of [-1.35, 1.35]) rect(x + dx, z, .09, 4.9, .11, '#eee6c9'); rect(x, z + (id === 'class2' ? 2.45 : -2.45), 2.7, .12, .11, '#eee6c9'); }
+      for (let x of [-34, -25, -16, 12, 30]) { rect(x, 14, 4, 2, .06, '#81918b'); for (let j = 0; j < 3; j++)c(x - 1.3 + j * 1.3, .42, 14, .44, .70, '#6d9863', 8, .22) }
+      engine.add(m);
+      function truckMesh(col) { let t = new Mesh(); t.box(0, .78, 0, 1.9, .30, 4.5, '#37474b'); t.box(0, 1.65, .9, 1.8, 1.48, 2.7, col); t.box(0, 1.44, -1.35, 1.8, 1.1, 1.55, '#e6e7df'); t.box(0, 1.74, -2.13, 1.56, .54, .06, '#7396a5'); t.box(0, .9, -2.15, 1.7, .16, .1, '#515e64'); for (let dx of [-.71, .71]) t.box(dx, .99, -2.22, .24, .16, .06, '#f2e5ad'); for (let dx of [-.93, .93]) for (let dz of [-1.4, 1.45]) { t.box(dx, .46, dz, .25, .78, .78, '#273438'); t.box(dx * 1.13, .46, dz, .04, .35, .35, '#a7b3b5') } return t }
+      let trucks = [engine.add(truckMesh('#a93e40')), engine.add(truckMesh('#4d8e82'))]; const paths = deliveryRoutes;
+      function arrow(x, z, dx, dz, col) { let a = Math.atan2(dx, dz), l = 1.45; flow.box(x, .18, z, .20, .08, l, col, a); flow.box(x + dx * .6 - dz * .28, .18, z + dz * .6 + dx * .28, .16, .08, .75, col, a + .72); flow.box(x + dx * .6 + dz * .28, .18, z + dz * .6 - dx * .28, .16, .08, .75, col, a - .72) }
+      for (let x = docks.logistik[0] + 2; x < docks.loading[0]; x += 3)arrow(x, 8.9, 1, 0, '#f0bd65'); for (const id of ['logistik', 'loading']) arrow(docks[id][0], 4.8, 0, -1, '#f0bd65'); arrow(docks.dispatch[0], 7.9, 0, 1, '#7ee3c0'); arrow(docks.class2[0], 11.7, 0, 1, '#7ee3c0'); let flowObj = engine.add(flow); flowObj.visible = false;
+      // Four small corner markers show currently inspected room.
+      for (let x of [-1, 1]) for (let z of [-1, 1]) { selection.box(x * .5, .16, z * .5, .26, .05, .07, '#fff3b0'); selection.box(x * .5, .16, z * .5, .07, .05, .26, '#fff3b0') } let marker = engine.add(selection); marker.visible = false;
+      return { roofs, colliders, labels, flowObj, trucks, paths, marker };
+    }
+
+
+    const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], canvas = $('#world');
+    function renderFailure(e) { console.error(e); let box = $('#error'); box.hidden = false; box.replaceChildren(); let h = document.createElement('h2'); h.textContent = 'Render 3D terhenti'; let p = document.createElement('p'); p.textContent = String(e?.message || e); let b = document.createElement('button'); b.textContent = 'Muat ulang mode kompatibilitas'; b.onclick = () => switchRenderer('canvas'); box.append(h, p, b) }
+    function switchRenderer(kind) { let u = new URL(location.href); u.searchParams.set('renderer', kind); location.href = u.href }
+    $('#renderer').onclick = () => switchRenderer(new URLSearchParams(location.search).get('renderer') === 'webgl' ? 'canvas' : 'webgl');
+    try { start() } catch (e) { renderFailure(e) }
+    function start() {
+      const engine = new Engine(canvas), world = build(engine); $('#renderer').textContent = engine.fallback ? 'Renderer: Canvas (ubah ke WebGL)' : 'Renderer: WebGL (ubah ke Canvas)'; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); renderFailure(new Error('Konteks GPU hilang. Gunakan mode kompatibilitas.')) }); let site = 'all', selected = null, mode = 'orbit', yaw = .45, pitch = .70, dist = 145, target = [0, 0, 0], eye = [0, 1.72, 12], wy = 0, wp = 0, oz = 36, paused = false, time = 0, rate = 1, ti = -1, last = performance.now(), fpsAt = last, count = 0, desired = null, drag = null, toastTimer; const keys = new Set(); const fmt = n => Number(n.toFixed(2)).toLocaleString("id-ID"); const fit = n => n * Math.max(1, 1.35 / (canvas.clientWidth / canvas.clientHeight || 1)); let nodes = world.labels.map(l => { let el = document.createElement('div'); el.className = 'tag' + (l.room ? ' room' : ''); el.textContent = l.text; $('#labels').append(el); return { l, el } });
+      function toast(s) { $('#toast').textContent = s; $('#toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.remove('on'), 2000) }
+      function info() { let d = sites[site]; $('#info').innerHTML = `<h2>${selected ? selected.name : d.name}</h2><p>${selected ? selected.desc : d.desc}</p><div class="metric"><div><strong>${selected ? fmt(selected.w * selected.d) + ' m²' : d.size}</strong><small>Luas model</small></div><div><strong>${selected ? fmt(selected.w) + ' × ' + fmt(selected.d) + ' m' : d.type}</strong><small>Konfigurasi</small></div></div>`; $('#rooms').innerHTML = ''; for (let r of rooms.filter(r => r.kind !== 'none' && (site === 'all' ? ['gerai', 'gudang', 'receive', 'cook', 'portion', 'class2'].includes(r.id) : r.site === site))) { let btn = document.createElement('button'); btn.className = 'room-btn' + (selected?.id === r.id ? ' active' : ''); btn.innerHTML = `<i style="background:${r.c}"></i><span>${r.name}</span><small>${fmt(r.w * r.d)} m²</small>`; btn.onclick = () => selectRoom(r); $('#rooms').append(btn) } $$('.location').forEach(b => b.classList.toggle('active', b.dataset.site === site)); }
+      function roof(on) { $('#roof').checked = on; world.roofs.forEach(r => r.visible = !on) }
+      function focus() { let d = sites[site]; if (mode === 'walk') { eye = selected ? [selected.x, 1.72, selected.z] : [d.center[0], 1.72, d.center[2] + (site === 'all' ? 14 : site === 'school' ? 8 : 12)]; wy = 0; wp = 0 } else if (mode === 'top') { target = selected ? [selected.x, 0, selected.z] : [...d.center]; oz = fit(selected ? Math.max(5, Math.max(selected.w, selected.d) * .72) : site === 'all' ? 40 : site === 'kop' ? 17 : site === 'sppg' ? 17 : 14) } else desired = { target: selected ? [selected.x, .3, selected.z] : [...d.center], dist: fit(selected ? Math.max(12, Math.max(selected.w, selected.d) * 1.8) : d.dist), yaw: site === 'kop' ? .35 : .45, pitch: selected ? 1.05 : site === 'all' ? .70 : .48 } }
+      function changeMode(m) { mode = m; desired = null; document.body.classList.toggle('walking', m === 'walk'); for (let k of ['orbit', 'walk', 'top']) $('#' + k).classList.toggle('active', m === k); $('#viewName').textContent = { orbit: 'Perspektif · Orbit', walk: 'First person · Jelajah', top: 'Ortografis · Denah' }[m]; $('#hint').textContent = m === 'walk' ? 'WASD / panah • drag untuk menoleh • Shift untuk berlari' : m === 'top' ? 'Drag untuk geser • scroll untuk zoom • klik ruang' : 'Drag untuk rotasi • scroll untuk zoom • klik ruang untuk inspeksi'; if (m === 'top') roof(true); focus(); canvas.focus() }
+      function selectSite(s) { site = s; $('.view-title').textContent = 'Model 3D / ' + ({ all: 'Kawasan', kop: 'Kopdes', sppg: 'SPPG', school: 'Sekolah' }[s]); selected = null; world.marker.visible = false; focus(); info() }
+      function selectRoom(r) { selected = r; site = r.site; $('.view-title').textContent = 'Model 3D / ' + r.name; roof(true); world.marker.visible = true; world.marker.offset = [r.x, .05, r.z]; focus(); info(); toast(r.name); canvas.focus() }
+      function setTour(i) { ti = (i + tour.length) % tour.length; let r = rooms.find(r => r.id === tour[ti]); selectRoom(r); $('#tourState').textContent = `${ti + 1}/${tour.length} • ${r.name} — ${r.desc}` }
+      function endTour() { ti = -1; $('#tour').textContent = '▶ Mulai tur pangan'; $('.tour-nav').hidden = true; $('#tourState').textContent = 'Ikuti alur Kopdes → SPPG → sekolah.' }
+      $$('.location').forEach(b => b.onclick = () => selectSite(b.dataset.site)); for (let m of ['orbit', 'walk', 'top']) $('#' + m).onclick = () => changeMode(m); $('#roof').onchange = e => roof(e.target.checked); $('#flow').onchange = e => world.flowObj.visible = e.target.checked; $('#night').onchange = () => toast($('#night').checked ? 'Pencahayaan malam aktif' : 'Pencahayaan siang aktif'); $('#reset').onclick = () => { endTour(); site = 'all'; $('.view-title').textContent = 'Model 3D / Kawasan'; selected = null; world.marker.visible = false; changeMode('orbit'); roof(false); info() }; $('#tour').onclick = () => { if (ti >= 0) { endTour(); return } changeMode('orbit'); $('#flow').checked = true; world.flowObj.visible = true; $('.tour-nav').hidden = false; $('#tour').textContent = '■ Akhiri tur'; setTour(0) }; $('#next').onclick = () => setTour(ti + 1); $('#prev').onclick = () => setTour(ti - 1); $('#pause').onclick = () => { paused = !paused; $('#pause').innerHTML = paused ? '▶ <span>Lanjut</span>' : 'Ⅱ <span>Jeda</span>' }; $('#speed').onchange = e => rate = Number(e.target.value); $('#zoomIn').onclick = () => zoom(.82); $('#zoomOut').onclick = () => zoom(1.22); $('#help').onclick = () => $('#guide').showModal(); $('#closeGuide').onclick = () => $('#guide').close(); $('#full').onclick = async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen() } catch { toast('Layar penuh tidak tersedia') } }; $('#shot').onclick = () => { let a = document.createElement('a'); a.download = 'DesaVerse-' + Date.now() + '.png'; a.href = canvas.toDataURL('image/png'); a.click(); toast('Screenshot 3D disimpan') };
+      function zoom(f) { desired = null; if (mode === 'top') oz = clamp(oz * f, 3, 65); else if (mode === 'orbit') dist = clamp(dist * f, 4, 250); else eye[1] = clamp(eye[1] - (f - 1), 1.2, 2.2) }
+      canvas.tabIndex = 0; canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * .001)) }, { passive: false }); canvas.oncontextmenu = e => e.preventDefault(); canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); canvas.focus(); drag = { x: e.clientX, y: e.clientY, total: 0, button: e.button }; desired = null }); canvas.addEventListener('pointermove', e => { if (!drag) return; let dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.total += Math.abs(dx) + Math.abs(dy); if (mode === 'walk') { wy += dx * .004; wp = clamp(wp - dy * .004, -1.35, 1.35) } else if (mode === 'top' || drag.button === 2 || e.shiftKey) { let s = mode === 'top' ? oz : dist * .65, r = mode === 'top' ? [1, 0, 0] : [Math.cos(yaw), 0, -Math.sin(yaw)], f = mode === 'top' ? [0, 0, 1] : [Math.sin(yaw), 0, Math.cos(yaw)]; target = V.add(target, V.add(V.mul(r, -dx * s / canvas.clientHeight * 2), V.mul(f, -dy * s / canvas.clientHeight * 2))) } else { yaw -= dx * .007; pitch = clamp(pitch + dy * .006, .12, 1.49) } }); canvas.addEventListener('pointerup', e => { if (drag && drag.total < 6 && mode !== 'walk') { let [o, d] = engine.ray(e.clientX - canvas.getBoundingClientRect().left, e.clientY - canvas.getBoundingClientRect().top), t = (.12 - o[1]) / d[1]; if (t > 0) { let p = V.add(o, V.mul(d, t)); let r = rooms.find(r => Math.abs(r.x - p[0]) < r.w / 2 && Math.abs(r.z - p[2]) < r.d / 2); if (r) { if (r.kind === 'none') r = rooms.find(t => t.id === r.group) || r; if ($('#roof').checked) selectRoom(r); else { selectSite(r.site); roof(true) } } } } drag = null }); canvas.addEventListener('pointercancel', () => drag = null); window.addEventListener('keydown', e => { let k = e.key.toLowerCase(); if (mode === 'walk' && ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault(); keys.add(k); if (k === 'escape' && mode === 'walk') changeMode('orbit') }); window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase())); window.addEventListener('blur', () => keys.clear()); $$('#mobileMove button').forEach(b => { let k = b.dataset.key; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); keys.add(k) }; b.onpointerup = b.onpointercancel = () => keys.delete(k) });
+      function blocked(x, z) { return world.colliders.some(c => Math.abs(x - c.x) < c.w / 2 + .20 && Math.abs(z - c.z) < c.d / 2 + .20) }
+      function walk(dt) { let a = (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0), b = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0), s = (keys.has('shift') ? 6 : 3.4) * dt / (Math.hypot(a, b) || 1), dx = (Math.sin(wy) * a + Math.cos(wy) * b) * s, dz = (-Math.cos(wy) * a + Math.sin(wy) * b) * s; if (!blocked(eye[0] + dx, eye[2])) eye[0] = clamp(eye[0] + dx, -70, 70); if (!blocked(eye[0], eye[2] + dz)) eye[2] = clamp(eye[2] + dz, -45, 52) }
+      function truck(path, t, obj) { const p = sampleDelivery(path, t); obj.offset = [p.x, 0, p.z]; obj.angle = p.angle; return p.activity; }
+      // Keep room labels readable: prioritize the selected room and reject overlapping labels.
+      function updateLabels() { const placed = []; const priority = l => l.room === selected?.id ? 3 : ['logistik', 'loading', 'receive', 'storage', 'dispatch', 'class2'].includes(l.room) ? 2 : l.main ? 1 : 0; const ordered = [...nodes].sort((a, b) => priority(b.l) - priority(a.l)); for (const { l, el } of ordered) { let visible = $('#showLabels').checked && mode !== 'walk' && (l.main ? (site === 'all' || (site === l.site && !$('#roof').checked)) : $('#roof').checked && site === l.site && (mode === 'top' || dist < 60)); let p = visible && engine.project(l.main && $('#roof').checked ? [l.p[0], 3.6, l.p[2]] : l.p); if (!p || p[0] < 0 || p[0] > canvas.clientWidth || p[1] < 0 || p[1] > canvas.clientHeight) { el.style.display = 'none'; continue; } el.style.display = ''; el.style.left = p[0] + 'px'; el.style.top = p[1] + 'px'; const w = el.offsetWidth, h = el.offsetHeight, box = [p[0] - w / 2 - 3, p[1] - h - 3, p[0] + w / 2 + 3, p[1] + 3]; if (placed.some(q => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) el.style.display = 'none'; else placed.push(box); } }
+      function safeFrame(now) { try { animate(now) } catch (e) { renderFailure(e) } }
+      function animate(now) { if (engine.fallback && now - last < 85) { requestAnimationFrame(safeFrame); return } let dt = Math.min(.12, (now - last) / 1000); last = now; if (!paused) time += dt * rate; if (desired) { let t = 1 - Math.exp(-dt * 7); target = target.map((v, i) => v + (desired.target[i] - v) * t); dist += (desired.dist - dist) * t; yaw += (desired.yaw - yaw) * t; pitch += (desired.pitch - pitch) * t } let cam; if (mode === 'walk') { walk(dt); cam = { eye: [...eye], target: [eye[0] + Math.sin(wy) * Math.cos(wp), eye[1] + Math.sin(wp), eye[2] - Math.cos(wy) * Math.cos(wp)] } } else if (mode === 'top') { cam = { eye: [target[0], 100, target[2] + .001], target: [target[0], 0, target[2]], ortho: true, zoom: oz } } else cam = { eye: [target[0] + Math.sin(yaw) * Math.cos(pitch) * dist, target[1] + Math.sin(pitch) * dist, target[2] + Math.cos(yaw) * Math.cos(pitch) * dist], target }; let night = $('#night').checked; const supply = truck(world.paths[0], time, world.trucks[0]), meal = truck(world.paths[1], time, world.trucks[1]); $('#supplyStatus').textContent = supply; $('#mealStatus').textContent = meal; engine.begin(cam, night); engine.draw(); updateLabels(); let mins = (540 + Math.floor(time * 1.5)) % 1440; $('#clock').textContent = night ? '19:00 WIB' : `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')} WIB`; count++; if (now - fpsAt > 1000) { $('#fps').textContent = Math.round(count * 1000 / (now - fpsAt)) + ' FPS'; count = 0; fpsAt = now } requestAnimationFrame(safeFrame) }
+      info(); dist = fit(sites.all.dist); if (engine.fallback) toast('Mode render kompatibilitas Canvas aktif'); requestAnimationFrame(safeFrame); window.__desaReady = true;
+    }
+  </script>
+</body>
+
+</html>

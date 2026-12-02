@@ -1,0 +1,12 @@
+{
+  "name": "desaverse-3d",
+  "version": "2.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "check": "node --check src/engine.js && node --check src/data.js && node --check src/world.js && node --check src/main.js",
+    "build": "node build.mjs"
+  }
+}
